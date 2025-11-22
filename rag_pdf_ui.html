@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF RAG Chat Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 1200px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px 30px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .upload-section {
+            border: 3px dashed #d1d5db;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            background: #f9fafb;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #4f46e5;
+            background: #f3f4f6;
+        }
+
+        .upload-section.drag-over {
+            border-color: #4f46e5;
+            background: #eef2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #6b7280;
+            margin-bottom: 15px;
+        }
+
+        .upload-section h3 {
+            color: #374151;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .upload-section p {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .status-section {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 20px;
+            flex: 1;
+        }
+
+        .status-title {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .status-icon {
+            width: 20px;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-input-section {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            outline: none;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            border-color: #4f46e5;
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .send-button:hover {
+            transform: scale(1.1);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .config-section {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .config-item {
+            margin-bottom: 15px;
+        }
+
+        .config-item label {
+            display: block;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .config-item input, .config-item select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .error {
+            color: #dc2626;
+            background: #fef2f2;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #fecaca;
+        }
+
+        .success {
+            color: #059669;
+            background: #f0fdf4;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #bbf7d0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .container {
+                height: 95vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 PDF RAG Chat</h1>
+            <p>Upload a PDF and chat with your technical documentation using AI</p>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="upload-section" id="upload-area">
+                    <div class="upload-icon">📄</div>
+                    <h3>Drop PDF Here</h3>
+                    <p>or click to browse files</p>
+                    <input type="file" id="file-input" accept=".pdf">
+                </div>
+
+                <div class="status-section">
+                    <div class="status-title">System Status</div>
+                    <div class="status-item">
+                        <span class="status-icon">📄</span>
+                        <span id="pdf-status">No PDF loaded</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">🧠</span>
+                        <span id="embedding-status">Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">🤖</span>
+                        <span id="llm-status">Disconnected</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-icon">📊</span>
+                        <span id="chunks-status">0 chunks</span>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <div class="status-title">Configuration</div>
+                    <div class="config-item">
+                        <label for="lm-studio-url">LM Studio URL:</label>
+                        <input type="text" id="lm-studio-url" value="http://localhost:1234/v1/chat/completions">
+                    </div>
+                    <div class="config-item">
+                        <label for="chunk-size">Chunk Size:</label>
+                        <input type="number" id="chunk-size" value="400" min="300" max="1500">
+                    </div>
+                    <div class="config-item">
+                        <label for="top-k">Results (Top-K):</label>
+                        <input type="number" id="top-k" value="10" min="1" max="20">
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            👋 Hello! Upload a PDF document to get started. I'll help you find information and answer questions about your technical documentation.<br><br>
+
+                            <strong>Setup Instructions:</strong><br>
+                            1. Start LM Studio and load a model<br>
+                            2. In LM Studio, go to "Local Server" tab<br>
+                            3. Click "Start Server" (default: localhost:1234)<br>
+                            4. Enable CORS by adding <code>--cors</code> flag or check "Enable CORS" in settings<br><br>
+
+                            <strong>If you get CORS errors:</strong><br>
+                            • Make sure CORS is enabled in LM Studio settings<br>
+                            • Or serve this HTML from a local web server instead of opening directly<br>
+                            • You can use: <code>python -m http.server 8000</code> then visit <code>http://localhost:8000</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-section">
+                    <div class="chat-input-container">
+                        <textarea class="chat-input" id="chat-input" placeholder="Ask a question about your PDF..." rows="1"></textarea>
+                        <button class="send-button" id="send-button" disabled>
+                            ➤
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        // Global variables
+        let pdfText = '';
+        let chunks = [];
+        let embeddings = [];
+        let isProcessing = false;
+
+        // DOM elements
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendButton = document.getElementById('send-button');
+        const pdfStatus = document.getElementById('pdf-status');
+        const embeddingStatus = document.getElementById('embedding-status');
+        const llmStatus = document.getElementById('llm-status');
+        const chunksStatus = document.getElementById('chunks-status');
+        const lmStudioUrl = document.getElementById('lm-studio-url');
+        const chunkSize = document.getElementById('chunk-size');
+        const topK = document.getElementById('top-k');
+
+        // Initialize PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Simple embedding function (using character-based similarity)
+        function simpleEmbedding(text) {
+            // Create a simple character frequency vector
+            const chars = {};
+            const normalizedText = text.toLowerCase().replace(/[^a-z0-9\s]/g, '');
+
+            for (let char of normalizedText) {
+                chars[char] = (chars[char] || 0) + 1;
+            }
+
+            // Convert to fixed-length vector (26 letters + 10 digits + space)
+            const vector = new Array(37).fill(0);
+            for (let i = 0; i < 26; i++) {
+                const char = String.fromCharCode(97 + i); // a-z
+                vector[i] = chars[char] || 0;
+            }
+            for (let i = 0; i < 10; i++) {
+                vector[26 + i] = chars[i] || 0;
+            }
+            vector[36] = chars[' '] || 0;
+
+            // Normalize vector
+            const magnitude = Math.sqrt(vector.reduce((sum, val) => sum + val * val, 0));
+            return magnitude > 0 ? vector.map(val => val / magnitude) : vector;
+        }
+
+        // Calculate cosine similarity
+        function cosineSimilarity(vec1, vec2) {
+            let dotProduct = 0;
+            let magnitude1 = 0;
+            let magnitude2 = 0;
+
+            for (let i = 0; i < vec1.length; i++) {
+                dotProduct += vec1[i] * vec2[i];
+                magnitude1 += vec1[i] * vec1[i];
+                magnitude2 += vec2[i] * vec2[i];
+            }
+
+            magnitude1 = Math.sqrt(magnitude1);
+            magnitude2 = Math.sqrt(magnitude2);
+
+            if (magnitude1 === 0 || magnitude2 === 0) return 0;
+            return dotProduct / (magnitude1 * magnitude2);
+        }
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleFileUpload(files[0]);
+            } else {
+                showError('Please upload a PDF file.');
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        // File upload handler
+        async function handleFileUpload(file) {
+            if (isProcessing) return;
+
+            isProcessing = true;
+            pdfStatus.textContent = 'Processing...';
+            embeddingStatus.textContent = 'Processing...';
+
+            try {
+                // Extract text from PDF
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+
+                let fullText = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += `\n--- Page ${i} ---\n${pageText}`;
+                }
+
+                pdfText = fullText;
+                pdfStatus.textContent = `${file.name} (${pdf.numPages} pages)`;
+
+                // Create chunks
+                chunks = createChunks(fullText, parseInt(chunkSize.value));
+                chunksStatus.textContent = `${chunks.length} chunks`;
+
+                // Generate embeddings
+                embeddingStatus.textContent = 'Generating embeddings...';
+                embeddings = chunks.map(chunk => simpleEmbedding(chunk));
+                embeddingStatus.textContent = 'Ready';
+
+                // Enable chat
+                sendButton.disabled = false;
+                chatInput.disabled = false;
+
+                addMessage('assistant', `✅ Successfully processed "${file.name}"! The document has been split into ${chunks.length} chunks and is ready for questions.`);
+
+            } catch (error) {
+                showError(`Error processing PDF: ${error.message}`);
+                pdfStatus.textContent = 'Error';
+                embeddingStatus.textContent = 'Error';
+            } finally {
+                isProcessing = false;
+            }
+        }
+
+        // Create text chunks with better algorithm
+        function createChunks(text, size) {
+            const overlap = Math.floor(size * 0.25); // 25% overlap
+            const chunks = [];
+
+            // Clean text but preserve structure
+            text = text.replace(/\s+/g, ' ').trim();
+
+            console.log(`Creating chunks from text of length: ${text.length}`);
+
+            // If text is shorter than chunk size, return as single chunk
+            if (text.length <= size) {
+                if (text.length > 50) { // Minimum chunk size
+                    chunks.push(text);
+                }
+                console.log(`Text fits in single chunk: ${chunks.length} chunks created`);
+                return chunks;
+            }
+
+            // Method 1: Try paragraph-based chunking first
+            const paragraphs = text.split(/\n\s*\n|\n---[^-]*---\n/); // Include page breaks
+            let currentChunk = '';
+
+            console.log(`Found ${paragraphs.length} paragraphs`);
+
+            for (let i = 0; i < paragraphs.length; i++) {
+                const paragraph = paragraphs[i].trim();
+                if (!paragraph) continue;
+
+                // If adding this paragraph would exceed size
+                if (currentChunk.length + paragraph.length + 1 > size) {
+                    if (currentChunk.length > 50) {
+                        chunks.push(currentChunk.trim());
+
+                        // Create overlap from end of current chunk
+                        const words = currentChunk.split(' ');
+                        const overlapWords = words.slice(-Math.min(50, Math.floor(words.length / 3)));
+                        currentChunk = overlapWords.join(' ') + ' ' + paragraph;
+                    } else {
+                        // Current chunk too small, just add paragraph
+                        currentChunk += (currentChunk ? ' ' : '') + paragraph;
+                    }
+                } else {
+                    currentChunk += (currentChunk ? ' ' : '') + paragraph;
+                }
+            }
+
+            // Add final chunk
+            if (currentChunk.trim().length > 50) {
+                chunks.push(currentChunk.trim());
+            }
+
+            // Method 2: If we still have very few chunks, do sliding window
+            if (chunks.length < 3 && text.length > size * 2) {
+                console.log('Using sliding window approach for better chunking');
+                const slidingChunks = [];
+
+                for (let i = 0; i < text.length; i += size - overlap) {
+                    const chunk = text.substring(i, i + size).trim();
+                    if (chunk.length > 100) {
+                        slidingChunks.push(chunk);
+                    }
+
+                    // Stop if we've reached the end
+                    if (i + size >= text.length) break;
+                }
+
+                // Use sliding chunks if they're better
+                if (slidingChunks.length > chunks.length) {
+                    console.log(`Sliding window produced ${slidingChunks.length} chunks vs ${chunks.length} paragraph chunks`);
+                    return slidingChunks;
+                }
+            }
+
+            console.log(`Created ${chunks.length} chunks with lengths:`, chunks.map(c => c.length));
+            return chunks.filter(chunk => chunk.length > 50);
+        }
+
+        // Retrieve relevant chunks
+        function retrieveRelevantChunks(query, k = 5) {
+            if (chunks.length === 0) return [];
+
+            const queryEmbedding = simpleEmbedding(query);
+            const queryWords = new Set(query.toLowerCase().split(/\s+/));
+
+            const scored = chunks.map((chunk, index) => {
+                // Semantic similarity
+                const semanticScore = cosineSimilarity(queryEmbedding, embeddings[index]);
+
+                // Keyword overlap
+                const chunkWords = new Set(chunk.toLowerCase().split(/\s+/));
+                const overlap = [...queryWords].filter(word => chunkWords.has(word));
+                const keywordScore = overlap.length / queryWords.size;
+
+                // Combined score
+                const combinedScore = 0.7 * semanticScore + 0.3 * keywordScore;
+
+                return {
+                    content: chunk,
+                    score: combinedScore,
+                    index: index
+                };
+            });
+
+            return scored
+                .sort((a, b) => b.score - a.score)
+                .slice(0, k);
+        }
+
+        // Query LM Studio with shorter prompts
+        async function queryLMStudio(prompt) {
+            const url = lmStudioUrl.value;
+
+            try {
+                const requestBody = {
+                    messages: [
+                        {
+                            role: "system",
+                            content: "You are a helpful assistant. Answer questions based on the provided context concisely."
+                        },
+                        {
+                            role: "user",
+                            content: prompt
+                        }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 1500, // Reduced to leave more room for input
+                    stream: false
+                };
+
+                console.log('Request body tokens (estimated):', Math.round(JSON.stringify(requestBody).length / 4));
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log('Response status:', response.status);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.log('Error response:', errorText);
+                    throw new Error(`HTTP ${response.status}: ${response.statusText} - ${errorText}`);
+                }
+
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                llmStatus.textContent = 'Connected ✓';
+
+                if (data.choices && data.choices.length > 0 && data.choices[0].message) {
+                    return data.choices[0].message.content;
+                } else {
+                    throw new Error('Invalid response format from LM Studio');
+                }
+
+            } catch (error) {
+                llmStatus.textContent = 'Connection Error';
+                console.error('LM Studio error:', error);
+                throw new Error(`LM Studio connection failed: ${error.message}`);
+            }
+        }
+
+        // Handle sending messages
+        async function sendMessage() {
+            const question = chatInput.value.trim();
+            if (!question || isProcessing || chunks.length === 0) return;
+
+            isProcessing = true;
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<div class="loading"></div>';
+
+            // Add user message
+            addMessage('user', question);
+            chatInput.value = '';
+
+            try {
+                // Retrieve relevant chunks
+                const relevantChunks = retrieveRelevantChunks(question, parseInt(topK.value));
+
+                if (relevantChunks.length === 0) {
+                    addMessage('assistant', '❌ No relevant content found in the document for your question.');
+                    return;
+                }
+
+                // Build context with token management
+                const maxContextTokens = 2500; // Conservative limit for 4K context models
+                let context = '';
+                let usedChunks = 0;
+
+                for (const chunk of relevantChunks) {
+                    const chunkContext = `\n[Context ${usedChunks + 1}]:\n${chunk.content}\n`;
+
+                    // Rough token estimation (1 token ≈ 4 characters)
+                    const estimatedTokens = (context + chunkContext + question).length / 4;
+
+                    if (estimatedTokens > maxContextTokens) {
+                        console.log(`Stopping at ${usedChunks} chunks to avoid context overflow`);
+                        break;
+                    }
+
+                    context += chunkContext;
+                    usedChunks++;
+                }
+
+                console.log(`Using ${usedChunks} chunks, estimated ${Math.round(context.length / 4)} tokens`);
+
+                const fullPrompt = `Based on the technical documentation context below, answer the question accurately and specifically.
+
+CONTEXT:${context}
+
+QUESTION: ${question}
+
+Please provide a detailed answer based on the context. If the context doesn't fully address the question, mention what information might be missing.`;
+
+                console.log(`Final prompt length: ${fullPrompt.length} characters (≈${Math.round(fullPrompt.length / 4)} tokens)`);
+
+                // Query LLM
+                const answer = await queryLMStudio(fullPrompt);
+                addMessage('assistant', answer);
+
+            } catch (error) {
+                addMessage('assistant', `❌ Error: ${error.message}\n\nMake sure LM Studio is running with a model loaded at: ${lmStudioUrl.value}`);
+            } finally {
+                isProcessing = false;
+                sendButton.disabled = chunks.length === 0;
+                sendButton.innerHTML = '➤';
+            }
+        }
+
+        // Add message to chat
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.innerHTML = `<div class="message-content">${content.replace(/\n/g, '<br>')}</div>`;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Show error message
+        function showError(message) {
+            addMessage('assistant', `❌ ${message}`);
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-resize textarea
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // Test LM Studio connection on URL change
+        lmStudioUrl.addEventListener('change', async () => {
+            try {
+                // Test with a simple request
+                const testBody = {
+                    messages: [
+                        {
+                            role: "user",
+                            content: "Hello"
+                        }
+                    ],
+                    max_tokens: 10,
+                    temperature: 0.1
+                };
+
+                const response = await fetch(lmStudioUrl.value, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(testBody)
+                });
+
+                if (response.ok) {
+                    llmStatus.textContent = 'Connected';
+                } else {
+                    const errorText = await response.text();
+                    console.log('Connection test failed:', errorText);
+                    llmStatus.textContent = 'Connection Failed';
+                }
+            } catch (error) {
+                console.log('Connection test error:', error);
+                llmStatus.textContent = 'Unreachable';
+            }
+        });
+
+        // Initial connection test
+        lmStudioUrl.dispatchEvent(new Event('change'));
+    </script>
+</body>
+</html>
